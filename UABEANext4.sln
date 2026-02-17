@@ -34,6 +34,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssetsTools.NET.Texture", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssetsTools.NET.Cpp2IL", "Libraries\AssetsTools.NET\AssetsTools.NET.Cpp2IL\AssetsTools.NET.Cpp2IL.csproj", "{7D557DF1-F7CA-7A7D-89AF-2E9916C1DA33}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VRChatWorldUtilsPlugin", "VRChatWorldUtilsPlugin\VRChatWorldUtilsPlugin.csproj", "{78C6E352-DB69-4DFB-9CF1-C0DDCD63292F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -88,6 +90,10 @@ Global
 		{7D557DF1-F7CA-7A7D-89AF-2E9916C1DA33}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7D557DF1-F7CA-7A7D-89AF-2E9916C1DA33}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7D557DF1-F7CA-7A7D-89AF-2E9916C1DA33}.Release|Any CPU.Build.0 = Release|Any CPU
+		{78C6E352-DB69-4DFB-9CF1-C0DDCD63292F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{78C6E352-DB69-4DFB-9CF1-C0DDCD63292F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{78C6E352-DB69-4DFB-9CF1-C0DDCD63292F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{78C6E352-DB69-4DFB-9CF1-C0DDCD63292F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
