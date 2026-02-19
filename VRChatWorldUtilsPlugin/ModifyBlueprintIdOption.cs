@@ -18,20 +18,12 @@ public class ModifyBlueprintIdOption : IUavPluginOption
 
     public bool SupportsSelection(Workspace workspace, UavPluginMode mode, IList<AssetInst> selection)
     {
-        if (mode != UavPluginMode.Export || selection.Count == 0)
-            return false;
-
-        var bundles = selection.Select(s => s.FileInstance.parentBundle).Distinct().ToList();
-        return bundles.Count == 1 && bundles[0] != null;
+        return true;
     }
 
     public async Task<bool> Execute(Workspace workspace, IUavPluginFunctions funcs, UavPluginMode mode, IList<AssetInst> selection)
     {
-        if (!TryGetTargetBundle(selection, out var targetBundle, out var targetBundleError))
-        {
-            await funcs.ShowMessageDialog("Modify Blueprint ID", targetBundleError);
-            return false;
-        }
+        var targetBundle = await PluginAssetHelpers.GetTargetBundle(selection);
 
         var target = FindPipelineManagerAsset(workspace, targetBundle!);
         if (target == null)
@@ -61,33 +53,6 @@ public class ModifyBlueprintIdOption : IUavPluginOption
         target.UpdateAssetDataAndRow(workspace, baseField);
         return true;
     }
-
-    private static bool TryGetTargetBundle(IList<AssetInst> selection, out BundleFileInstance? bundle, out string error)
-    {
-        bundle = null;
-        error = string.Empty;
-
-        var bundles = selection
-            .Select(s => s.FileInstance.parentBundle)
-            .Distinct()
-            .ToList();
-
-        if (bundles.Count == 0 || bundles[0] == null)
-        {
-            error = "Selection is not from a bundle file.";
-            return false;
-        }
-
-        if (bundles.Count != 1 || bundles.Any(b => b == null))
-        {
-            error = "Please select assets from exactly one bundle.";
-            return false;
-        }
-
-        bundle = bundles[0];
-        return true;
-    }
-
     private static AssetInst? FindPipelineManagerAsset(Workspace workspace, BundleFileInstance targetBundle)
     {
         foreach (var asset in PluginAssetHelpers.EnumerateLoadedMonoBehaviours(workspace))

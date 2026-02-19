@@ -17,7 +17,7 @@ public class SignUdonProgramsOption : IUavPluginOption
 
     public bool SupportsSelection(Workspace workspace, UavPluginMode mode, IList<AssetInst> selection)
     {
-        return mode == UavPluginMode.Export && selection.Count > 0;
+        return true;
     }
 
     public async Task<bool> Execute(Workspace workspace, IUavPluginFunctions funcs, UavPluginMode mode, IList<AssetInst> selection)
