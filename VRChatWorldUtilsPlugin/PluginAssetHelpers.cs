@@ -74,6 +74,10 @@ internal static class PluginAssetHelpers
         {
             throw new Exception($"The given field is dummy.");
         }
+        if (dataField.TemplateField.ValueType == AssetValueType.ByteArray)
+        {
+            return dataField.AsByteArray;
+        }
         if (dataField.TemplateField.IsArray)
         {
             int count = dataField.Children.Count;
