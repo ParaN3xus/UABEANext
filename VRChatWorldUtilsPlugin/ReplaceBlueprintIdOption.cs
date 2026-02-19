@@ -9,7 +9,6 @@ public class ReplaceBlueprintIdOption : IUavPluginOption
 {
     private const string PipelineManagerName = "PipelineManager";
     private const string PipelineManagerTypeName = "PipelineManager";
-    private const uint TargetByteSize = 100;
     private const string TargetFieldName = "blueprintId";
 
     public string Name => "Replace Blueprint ID";
@@ -58,8 +57,6 @@ public class ReplaceBlueprintIdOption : IUavPluginOption
         foreach (var asset in PluginAssetHelpers.EnumerateLoadedMonoBehaviours(workspace))
         {
             if (asset.FileInstance.parentBundle != targetBundle)
-                continue;
-            if (asset.ByteSize != TargetByteSize)
                 continue;
             if (asset.AssetName != PipelineManagerName)
                 continue;
