@@ -65,10 +65,12 @@ public class SignUdonProgramsOption : IUavPluginOption
 
         foreach (var item in candidates)
         {
-            byte[] programBytes = PluginAssetHelpers.ReadArrayOfByteField(item.BaseField["serializedProgramCompressedBytes"]);
+            Console.WriteLine(item.Asset.AssetName);
+
+            byte[] programBytes = PluginAssetHelpers.ReadArrayOfByteField(item.BaseField["serializedProgramCompressedBytes.Array"]);
             byte[] signatureBytes = VrcFastCrypto.SignMessage(signingKey, programBytes);
 
-            PluginAssetHelpers.WriteByteArrayToField(item.BaseField["serializedSignature"], signatureBytes);
+            PluginAssetHelpers.WriteByteArrayToField(item.BaseField["serializedSignature.Array"], signatureBytes);
 
             item.Asset.UpdateAssetDataAndRow(workspace, item.BaseField);
             updatedCount++;

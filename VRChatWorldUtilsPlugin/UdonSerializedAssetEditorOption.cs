@@ -52,7 +52,7 @@ public class UdonSerializedAssetEditor : IUavPluginOption
 
         if (PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, SerializedUdonProgramAssetClassName))
         {
-            var compressedProgramField = baseField["serializedProgramCompressedBytes"];
+            var compressedProgramField = baseField["serializedProgramCompressedBytes.Array"];
             byte[] compressedBytes = PluginAssetHelpers.ReadArrayOfByteField(compressedProgramField);
             odinBytes = DecompressGzip(compressedBytes);
             fieldToUpdate = compressedProgramField;
