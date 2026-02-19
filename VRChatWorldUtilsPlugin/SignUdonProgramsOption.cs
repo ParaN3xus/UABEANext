@@ -36,7 +36,7 @@ public class SignUdonProgramsOption : IUavPluginOption
 
     private async Task SignUdonPrograms(Workspace workspace, IUavPluginFunctions funcs, IList<AssetInst> selection)
     {
-        var targetBundle = await PluginAssetHelpers.GetTargetBundle(selection);
+        var targetBundle = PluginAssetHelpers.GetTargetBundle(selection);
         var candidates = PluginAssetHelpers
             .EnumerateLoadedMonoBehaviours(workspace)
             .Where(asset => asset.FileInstance.parentBundle == targetBundle)

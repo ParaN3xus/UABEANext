@@ -48,7 +48,7 @@ internal static class PluginAssetHelpers
         }
     }
 
-    public async static Task<BundleFileInstance> GetTargetBundle(IList<AssetInst> selection)
+    public static BundleFileInstance GetTargetBundle(IList<AssetInst> selection)
     {
         var bundles = selection
             .Select(s => s.FileInstance.parentBundle)
