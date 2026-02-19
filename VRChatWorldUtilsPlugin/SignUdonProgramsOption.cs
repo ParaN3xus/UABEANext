@@ -9,8 +9,6 @@ namespace VRChatWorldUtilsPlugin;
 public class SignUdonProgramsOption : IUavPluginOption
 {
     private const string SerializedUdonProgramTypeName = "SerializedUdonProgramAsset";
-    private static readonly uint[] Crc32Table = BuildCrc32Table();
-
     public string Name => "Sign Udon Programs";
     public string Description => "Scans Udon program assets and re-signs them.";
     public UavPluginMode Options => UavPluginMode.Export;
@@ -36,11 +34,11 @@ public class SignUdonProgramsOption : IUavPluginOption
 
     private async Task SignUdonPrograms(Workspace workspace, IUavPluginFunctions funcs, IList<AssetInst> selection)
     {
-        var targetBundle = PluginAssetHelpers.GetTargetBundle(selection);
-        var candidates = PluginAssetHelpers
+        var targetBundle = Utils.GetTargetBundle(selection);
+        var candidates = Utils
             .EnumerateLoadedMonoBehaviours(workspace)
             .Where(asset => asset.FileInstance.parentBundle == targetBundle)
-            .Where(asset => PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, SerializedUdonProgramTypeName))
+            .Where(asset => Utils.IsMonoBehaviourOfClass(workspace, asset, SerializedUdonProgramTypeName))
             .Select(asset => new
             {
                 Asset = asset,
@@ -67,10 +65,10 @@ public class SignUdonProgramsOption : IUavPluginOption
         {
             Console.WriteLine(item.Asset.AssetName);
 
-            byte[] programBytes = PluginAssetHelpers.ReadArrayOfByteField(item.BaseField["serializedProgramCompressedBytes.Array"]);
+            byte[] programBytes = Utils.ReadByteArrayField(item.BaseField["serializedProgramCompressedBytes.Array"]);
             byte[] signatureBytes = VrcFastCrypto.SignMessage(signingKey, programBytes);
 
-            PluginAssetHelpers.WriteByteArrayToField(item.BaseField["serializedSignature.Array"], signatureBytes);
+            Utils.WriteByteArrayToField(item.BaseField["serializedSignature.Array"], signatureBytes);
 
             item.Asset.UpdateAssetDataAndRow(workspace, item.BaseField);
             updatedCount++;
@@ -93,7 +91,7 @@ public class SignUdonProgramsOption : IUavPluginOption
             {
                 throw new Exception("Failed to save bundle!");
             }
-            worldCrc = ComputeBundleRuntimeCrc(targetBundle.file);
+            worldCrc = Utils.ComputeBundleRuntimeCrc(targetBundle.file);
             worldSignatureBase64 = BuildWorldSignature(worldCrc, verifyKey);
         }
 
@@ -105,53 +103,6 @@ public class SignUdonProgramsOption : IUavPluginOption
             $"Signature: {worldSignatureBase64}"
         );
         return;
-    }
-
-    #region CRC
-    private static uint ComputeBundleRuntimeCrc(AssetBundleFile bundleFile)
-    {
-        AssetBundleFile? tempUnpackedBundle = null;
-        try
-        {
-            var crcSourceBundle = bundleFile;
-            if (bundleFile.DataIsCompressed)
-            {
-                tempUnpackedBundle = BundleHelper.UnpackBundle(bundleFile, freeOriginalStream: false);
-                crcSourceBundle = tempUnpackedBundle;
-            }
-
-            long dataLength = crcSourceBundle.BlockAndDirInfo.BlockInfos.Sum(b => (long)b.DecompressedSize);
-            var reader = crcSourceBundle.DataReader;
-            long originalPos = reader.Position;
-            try
-            {
-                reader.Position = 0;
-                uint state = 0xFFFFFFFF;
-
-                const int chunkSize = 0x8000;
-                long consumed = 0;
-                while (consumed < dataLength)
-                {
-                    int toRead = (int)Math.Min(chunkSize, dataLength - consumed);
-                    byte[] bytes = reader.ReadBytes(toRead);
-                    if (bytes.Length != toRead)
-                        throw new InvalidOperationException($"Unexpected end of bundle data stream at 0x{consumed:X}.");
-
-                    state = Crc32Feed(state, bytes);
-                    consumed += toRead;
-                }
-
-                return ~state;
-            }
-            finally
-            {
-                reader.Position = originalPos;
-            }
-        }
-        finally
-        {
-            tempUnpackedBundle?.Close();
-        }
     }
 
     private static string BuildWorldSignature(uint num, byte[] verifyKey)
@@ -167,26 +118,4 @@ public class SignUdonProgramsOption : IUavPluginOption
         ];
         return Convert.ToBase64String(list.ToArray());
     }
-
-    private static uint[] BuildCrc32Table()
-    {
-        const uint poly = 0xEDB88320;
-        uint[] table = new uint[256];
-        for (uint i = 0; i < 256; i++)
-        {
-            uint c = i;
-            for (int j = 0; j < 8; j++)
-                c = (c & 1) != 0 ? (c >> 1) ^ poly : c >> 1;
-            table[i] = c;
-        }
-        return table;
-    }
-
-    private static uint Crc32Feed(uint crc, byte[] data)
-    {
-        for (int i = 0; i < data.Length; i++)
-            crc = Crc32Table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
-        return crc;
-    }
-    #endregion
 }

@@ -22,7 +22,7 @@ public class ReplaceBlueprintIdOption : IUavPluginOption
 
     public async Task<bool> Execute(Workspace workspace, IUavPluginFunctions funcs, UavPluginMode mode, IList<AssetInst> selection)
     {
-        var targetBundle = PluginAssetHelpers.GetTargetBundle(selection);
+        var targetBundle = Utils.GetTargetBundle(selection);
 
         var target = FindPipelineManagerAsset(workspace, targetBundle!);
         if (target == null)
@@ -54,13 +54,13 @@ public class ReplaceBlueprintIdOption : IUavPluginOption
     }
     private static AssetInst? FindPipelineManagerAsset(Workspace workspace, BundleFileInstance targetBundle)
     {
-        foreach (var asset in PluginAssetHelpers.EnumerateLoadedMonoBehaviours(workspace))
+        foreach (var asset in Utils.EnumerateLoadedMonoBehaviours(workspace))
         {
             if (asset.FileInstance.parentBundle != targetBundle)
                 continue;
             if (asset.AssetName != PipelineManagerName)
                 continue;
-            if (!PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, PipelineManagerTypeName))
+            if (!Utils.IsMonoBehaviourOfClass(workspace, asset, PipelineManagerTypeName))
                 continue;
 
             return asset;

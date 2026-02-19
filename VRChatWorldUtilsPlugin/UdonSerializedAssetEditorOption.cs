@@ -22,8 +22,8 @@ public class UdonSerializedAssetEditor : IUavPluginOption
             return false;
 
         var asset = selection[0];
-        return PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, SerializedUdonProgramAssetClassName) ||
-               PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, UdonBehaviourClassName);
+        return Utils.IsMonoBehaviourOfClass(workspace, asset, SerializedUdonProgramAssetClassName) ||
+               Utils.IsMonoBehaviourOfClass(workspace, asset, UdonBehaviourClassName);
     }
 
     public async Task<bool> Execute(Workspace workspace, IUavPluginFunctions funcs, UavPluginMode mode, IList<AssetInst> selection)
@@ -50,15 +50,15 @@ public class UdonSerializedAssetEditor : IUavPluginOption
         AssetTypeValueField fieldToUpdate;
         bool writeCompressedBytes;
 
-        if (PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, SerializedUdonProgramAssetClassName))
+        if (Utils.IsMonoBehaviourOfClass(workspace, asset, SerializedUdonProgramAssetClassName))
         {
             var compressedProgramField = baseField["serializedProgramCompressedBytes.Array"];
-            byte[] compressedBytes = PluginAssetHelpers.ReadArrayOfByteField(compressedProgramField);
+            byte[] compressedBytes = Utils.ReadByteArrayField(compressedProgramField);
             odinBytes = DecompressGzip(compressedBytes);
             fieldToUpdate = compressedProgramField;
             writeCompressedBytes = true;
         }
-        else if (PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, UdonBehaviourClassName))
+        else if (Utils.IsMonoBehaviourOfClass(workspace, asset, UdonBehaviourClassName))
         {
             var publicVarsField = baseField["serializedPublicVariablesBytesString"];
             string base64 = publicVarsField.AsString;
@@ -86,7 +86,7 @@ public class UdonSerializedAssetEditor : IUavPluginOption
         if (writeCompressedBytes)
         {
             byte[] compressedBytes = CompressGzip(patchedBytes);
-            PluginAssetHelpers.WriteByteArrayToField(fieldToUpdate, compressedBytes);
+            Utils.WriteByteArrayToField(fieldToUpdate, compressedBytes);
         }
         else
         {

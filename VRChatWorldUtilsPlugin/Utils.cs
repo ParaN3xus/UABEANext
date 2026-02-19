@@ -4,33 +4,8 @@ using UABEANext4.AssetWorkspace;
 
 namespace VRChatWorldUtilsPlugin;
 
-internal static class PluginAssetHelpers
+internal static class Utils
 {
-    public static bool IsMonoBehaviourOfClass(Workspace workspace, AssetInst asset, string className)
-    {
-        if (asset.Type != AssetClassID.MonoBehaviour)
-            return false;
-
-        if (string.IsNullOrWhiteSpace(className))
-            return false;
-
-        if (!TryGetMonoBehaviourScriptIndex(asset, out var scriptIndex))
-            return false;
-
-        if (TryGetTypeTreeRootClassName(asset, scriptIndex, out var typeTreeClassName) &&
-            string.Equals(typeTreeClassName, className, StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        if (TryGetMonoScriptClassName(workspace, asset, scriptIndex, out var monoScriptClassName) &&
-            string.Equals(monoScriptClassName, className, StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        return false;
-    }
 
     public static IEnumerable<AssetInst> EnumerateLoadedMonoBehaviours(Workspace workspace)
     {
@@ -68,7 +43,7 @@ internal static class PluginAssetHelpers
         return bundles[0];
     }
 
-    public static byte[] ReadArrayOfByteField(AssetTypeValueField dataField)
+    public static byte[] ReadByteArrayField(AssetTypeValueField dataField)
     {
         if (dataField.IsDummy)
         {
@@ -116,6 +91,33 @@ internal static class PluginAssetHelpers
         throw new InvalidOperationException($"Unsupported field value type {dataField.TemplateField.ValueType}.");
     }
 
+    #region MonoBehaviour Class Name
+    public static bool IsMonoBehaviourOfClass(Workspace workspace, AssetInst asset, string className)
+    {
+        if (asset.Type != AssetClassID.MonoBehaviour)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(className))
+            return false;
+
+        if (!TryGetMonoBehaviourScriptIndex(asset, out var scriptIndex))
+            return false;
+
+        if (TryGetTypeTreeRootClassName(asset, scriptIndex, out var typeTreeClassName) &&
+            string.Equals(typeTreeClassName, className, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (TryGetMonoScriptClassName(workspace, asset, scriptIndex, out var monoScriptClassName) &&
+            string.Equals(monoScriptClassName, className, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private static bool TryGetMonoBehaviourScriptIndex(AssetInst asset, out ushort scriptIndex)
     {
         scriptIndex = ushort.MaxValue;
@@ -156,4 +158,78 @@ internal static class PluginAssetHelpers
         className = scriptInfo.ClassName;
         return true;
     }
+    #endregion
+
+
+    #region CRC
+    private static readonly uint[] Crc32Table = BuildCrc32Table();
+
+    public static uint ComputeBundleRuntimeCrc(AssetBundleFile bundleFile)
+    {
+        AssetBundleFile? tempUnpackedBundle = null;
+        try
+        {
+            var crcSourceBundle = bundleFile;
+            if (bundleFile.DataIsCompressed)
+            {
+                tempUnpackedBundle = BundleHelper.UnpackBundle(bundleFile, freeOriginalStream: false);
+                crcSourceBundle = tempUnpackedBundle;
+            }
+
+            long dataLength = crcSourceBundle.BlockAndDirInfo.BlockInfos.Sum(b => (long)b.DecompressedSize);
+            var reader = crcSourceBundle.DataReader;
+            long originalPos = reader.Position;
+            try
+            {
+                reader.Position = 0;
+                uint state = 0xFFFFFFFF;
+
+                const int chunkSize = 0x8000;
+                long consumed = 0;
+                while (consumed < dataLength)
+                {
+                    int toRead = (int)Math.Min(chunkSize, dataLength - consumed);
+                    byte[] bytes = reader.ReadBytes(toRead);
+                    if (bytes.Length != toRead)
+                        throw new InvalidOperationException($"Unexpected end of bundle data stream at 0x{consumed:X}.");
+
+                    state = Crc32Feed(state, bytes);
+                    consumed += toRead;
+                }
+
+                return ~state;
+            }
+            finally
+            {
+                reader.Position = originalPos;
+            }
+        }
+        finally
+        {
+            tempUnpackedBundle?.Close();
+        }
+    }
+
+
+    private static uint[] BuildCrc32Table()
+    {
+        const uint poly = 0xEDB88320;
+        uint[] table = new uint[256];
+        for (uint i = 0; i < 256; i++)
+        {
+            uint c = i;
+            for (int j = 0; j < 8; j++)
+                c = (c & 1) != 0 ? (c >> 1) ^ poly : c >> 1;
+            table[i] = c;
+        }
+        return table;
+    }
+
+    private static uint Crc32Feed(uint crc, byte[] data)
+    {
+        for (int i = 0; i < data.Length; i++)
+            crc = Crc32Table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
+        return crc;
+    }
+    #endregion
 }
