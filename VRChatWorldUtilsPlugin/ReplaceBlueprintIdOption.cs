@@ -5,15 +5,15 @@ using VRChatWorldUtilsPlugin.ViewModels.Dialogs;
 
 namespace VRChatWorldUtilsPlugin;
 
-public class ModifyBlueprintIdOption : IUavPluginOption
+public class ReplaceBlueprintIdOption : IUavPluginOption
 {
     private const string PipelineManagerName = "PipelineManager";
     private const string PipelineManagerTypeName = "PipelineManager";
     private const uint TargetByteSize = 100;
     private const string TargetFieldName = "blueprintId";
 
-    public string Name => "Modify Blueprint ID";
-    public string Description => "Finds PipelineManager and edits blueprintId.";
+    public string Name => "Replace Blueprint ID";
+    public string Description => "Finds PipelineManager and replace blueprintId.";
     public UavPluginMode Options => UavPluginMode.Export;
 
     public bool SupportsSelection(Workspace workspace, UavPluginMode mode, IList<AssetInst> selection)
