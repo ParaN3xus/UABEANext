@@ -1,3 +1,4 @@
+using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using UABEANext4.AssetWorkspace;
 
@@ -45,6 +46,70 @@ internal static class PluginAssetHelpers
                     yield return asset;
             }
         }
+    }
+
+    public async static Task<BundleFileInstance> GetTargetBundle(IList<AssetInst> selection)
+    {
+        var bundles = selection
+            .Select(s => s.FileInstance.parentBundle)
+            .Distinct()
+            .ToList();
+
+        if (bundles.Count == 0 || bundles[0] == null)
+        {
+            throw new Exception("Selection is not from a bundle file.");
+        }
+
+        if (bundles.Count != 1 || bundles.Any(b => b == null))
+        {
+            throw new Exception("Please select assets from exactly one bundle.");
+        }
+
+        return bundles[0];
+    }
+
+    public static byte[] ReadArrayOfByteField(AssetTypeValueField dataField)
+    {
+        if (dataField.IsDummy)
+        {
+            throw new Exception($"The given field is dummy.");
+        }
+        if (dataField.TemplateField.IsArray)
+        {
+            int count = dataField.Children.Count;
+            var bytes = new byte[count];
+            for (int i = 0; i < count; i++)
+                bytes[i] = dataField[i].AsByte;
+            return bytes;
+        }
+
+        throw new InvalidOperationException($"Unsupported field value type {dataField.TemplateField.ValueType}.");
+    }
+
+    public static void WriteByteArrayToField(AssetTypeValueField dataField, byte[] bytes)
+    {
+        if (dataField.TemplateField.ValueType == AssetValueType.ByteArray)
+        {
+            dataField.AsByteArray = bytes;
+            return;
+        }
+        if (dataField.TemplateField.IsArray)
+        {
+            dataField.AsArray = new AssetTypeArrayInfo(bytes.Length);
+            var children = new List<AssetTypeValueField>(bytes.Length);
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                var child = ValueBuilder.DefaultValueFieldFromArrayTemplate(dataField)
+                    ?? throw new InvalidOperationException("Failed to build array child template.");
+                child.AsByte = bytes[i];
+                children.Add(child);
+            }
+
+            dataField.Children = children;
+            return;
+        }
+
+        throw new InvalidOperationException($"Unsupported field value type {dataField.TemplateField.ValueType}.");
     }
 
     private static bool TryGetMonoBehaviourScriptIndex(AssetInst asset, out ushort scriptIndex)
