@@ -23,13 +23,13 @@ public class ModifyBlueprintIdOption : IUavPluginOption
 
     public async Task<bool> Execute(Workspace workspace, IUavPluginFunctions funcs, UavPluginMode mode, IList<AssetInst> selection)
     {
-        var targetBundle = await PluginAssetHelpers.GetTargetBundle(selection);
+        var targetBundle = PluginAssetHelpers.GetTargetBundle(selection);
 
         var target = FindPipelineManagerAsset(workspace, targetBundle!);
         if (target == null)
         {
             await funcs.ShowMessageDialog(
-                "Modify Blueprint ID",
+                Name,
                 $"No matching PipelineManager asset was found in bundle '{targetBundle!.name}'.");
             return false;
         }
@@ -38,7 +38,7 @@ public class ModifyBlueprintIdOption : IUavPluginOption
         var blueprintIdField = baseField[TargetFieldName];
         var currentBlueprintId = blueprintIdField.AsString;
         var newBlueprintId = await funcs.ShowDialog(new NamedStringEditDialogViewModel(
-            title: "Modify Blueprint ID",
+            title: Name,
             description: "Edit the blueprintId value.",
             fieldName: "blueprintId",
             value: currentBlueprintId,
