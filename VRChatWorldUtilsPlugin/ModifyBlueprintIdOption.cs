@@ -7,7 +7,8 @@ namespace VRChatWorldUtilsPlugin;
 
 public class ModifyBlueprintIdOption : IUavPluginOption
 {
-    private const string TargetName = "PipelineManager";
+    private const string PipelineManagerName = "PipelineManager";
+    private const string PipelineManagerTypeName = "PipelineManager";
     private const uint TargetByteSize = 100;
     private const string TargetFieldName = "blueprintId";
 
@@ -93,19 +94,11 @@ public class ModifyBlueprintIdOption : IUavPluginOption
         {
             if (asset.FileInstance.parentBundle != targetBundle)
                 continue;
-
             if (asset.ByteSize != TargetByteSize)
                 continue;
-
-            if (asset.AssetName != TargetName)
+            if (asset.AssetName != PipelineManagerName)
                 continue;
-
-            var baseField = workspace.GetBaseField(asset);
-            if (baseField == null)
-                continue;
-
-            var nameField = baseField[TargetFieldName];
-            if (nameField.IsDummy)
+            if (!PluginAssetHelpers.IsMonoBehaviourOfClass(workspace, asset, PipelineManagerTypeName))
                 continue;
 
             return asset;
