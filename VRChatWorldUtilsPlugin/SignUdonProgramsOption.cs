@@ -1,5 +1,4 @@
 using AssetsTools.NET;
-using AssetsTools.NET.Extra;
 using UABEANext4.AssetWorkspace;
 using UABEANext4.Plugins;
 using UABEANext4.ViewModels.Dialogs;
@@ -55,6 +54,17 @@ public class SignUdonProgramsOption : IUavPluginOption
         if (candidates.Count == 0)
             throw new InvalidOperationException($"No {SerializedUdonProgramTypeName} assets were found in bundle '{targetBundle.name}'.");
 
+        int legacyCount = candidates.Count(c => c.BaseField["serializedSignature.Array"].IsDummy);
+        if (legacyCount > 0)
+        {
+            await funcs.ShowMessageDialog(
+                Name,
+                $"Detected legacy SerializedUdonProgram format in '{targetBundle.name}'.\n" +
+                $"Field 'serializedSignature.Array' is missing on {legacyCount} asset(s), so signing is not required.\n" +
+                "Operation skipped.");
+            return;
+        }
+
         var (signingKey, verifyKey) = VrcFastCrypto.GenerateSigningKey();
         string verifyKeyBase64 = Convert.ToBase64String(verifyKey);
         string signingKeyBase64 = Convert.ToBase64String(signingKey);
@@ -63,11 +73,8 @@ public class SignUdonProgramsOption : IUavPluginOption
 
         foreach (var item in candidates)
         {
-            Console.WriteLine(item.Asset.AssetName);
-
             byte[] programBytes = Utils.ReadByteArrayField(item.BaseField["serializedProgramCompressedBytes.Array"]);
             byte[] signatureBytes = VrcFastCrypto.SignMessage(signingKey, programBytes);
-
             Utils.WriteByteArrayToField(item.BaseField["serializedSignature.Array"], signatureBytes);
 
             item.Asset.UpdateAssetDataAndRow(workspace, item.BaseField);
