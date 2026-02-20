@@ -54,13 +54,17 @@ public class SignUdonProgramsOption : IUavPluginOption
         if (candidates.Count == 0)
             throw new InvalidOperationException($"No {SerializedUdonProgramTypeName} assets were found in bundle '{targetBundle.name}'.");
 
-        int legacyCount = candidates.Count(c => c.BaseField["serializedSignature.Array"].IsDummy);
-        if (legacyCount > 0)
+        var signableCandidates = candidates
+            .Where(c => !c.BaseField["serializedSignature.Array"].IsDummy)
+            .ToList();
+        int skippedCount = candidates.Count - signableCandidates.Count;
+
+        if (signableCandidates.Count == 0)
         {
             await funcs.ShowMessageDialog(
                 Name,
                 $"Detected legacy SerializedUdonProgram format in '{targetBundle.name}'.\n" +
-                $"Field 'serializedSignature.Array' is missing on {legacyCount} asset(s), so signing is not required.\n" +
+                $"Field 'serializedSignature.Array' is missing on all {candidates.Count} asset(s), so signing is not required.\n" +
                 "Operation skipped.");
             return;
         }
@@ -71,7 +75,7 @@ public class SignUdonProgramsOption : IUavPluginOption
 
         int updatedCount = 0;
 
-        foreach (var item in candidates)
+        foreach (var item in signableCandidates)
         {
             byte[] programBytes = Utils.ReadByteArrayField(item.BaseField["serializedProgramCompressedBytes.Array"]);
             byte[] signatureBytes = VrcFastCrypto.SignMessage(signingKey, programBytes);
@@ -86,7 +90,9 @@ public class SignUdonProgramsOption : IUavPluginOption
 
         var savePrompt = new MessageBoxViewModel(
                         Name,
-                        $"Re-signed {updatedCount} asset(s) in '{targetBundle.name}'.\n\nSave this bundle now and compute world signature?",
+                        $"Re-signed {updatedCount} asset(s) in '{targetBundle.name}'.\n" +
+                        $"Skipped {skippedCount} asset(s) missing 'serializedSignature.Array'.\n\n" +
+                        "Save this bundle now and compute world signature?",
                         MessageBoxType.YesNo);
 
         var saveResult = await funcs.ShowDialog(savePrompt);
