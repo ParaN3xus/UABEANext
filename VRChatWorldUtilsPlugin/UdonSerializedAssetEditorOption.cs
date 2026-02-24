@@ -54,7 +54,7 @@ public class UdonSerializedAssetEditor : IUavPluginOption
         {
             var compressedProgramField = baseField["serializedProgramCompressedBytes.Array"];
             byte[] compressedBytes = Utils.ReadByteArrayField(compressedProgramField);
-            odinBytes = DecompressGzip(compressedBytes);
+            odinBytes = Utils.DecompressGzip(compressedBytes);
             fieldToUpdate = compressedProgramField;
             writeCompressedBytes = true;
         }
@@ -94,30 +94,6 @@ public class UdonSerializedAssetEditor : IUavPluginOption
         }
 
         asset.UpdateAssetDataAndRow(workspace, baseField);
-    }
-
-    private static byte[] DecompressGzip(byte[]? compressedBytes)
-    {
-        if (compressedBytes == null || compressedBytes.Length == 0)
-            throw new InvalidOperationException("Compressed payload is empty.");
-
-        try
-        {
-            using var input = new MemoryStream(compressedBytes);
-            using var gzip = new GZipStream(input, CompressionMode.Decompress);
-            using var output = new MemoryStream();
-            gzip.CopyTo(output);
-
-            byte[] decompressedBytes = output.ToArray();
-            if (decompressedBytes.Length == 0)
-                throw new InvalidOperationException("Decompressed payload is empty.");
-
-            return decompressedBytes;
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException($"Failed to decompress gzip payload: {ex.Message}", ex);
-        }
     }
 
     private static byte[] CompressGzip(byte[]? inputBytes)

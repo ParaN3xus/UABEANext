@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using System.IO.Compression;
 using UABEANext4.AssetWorkspace;
 
 namespace VRChatWorldUtilsPlugin;
@@ -89,6 +90,30 @@ internal static class Utils
         }
 
         throw new InvalidOperationException($"Unsupported field value type {dataField.TemplateField.ValueType}.");
+    }
+
+    public static byte[] DecompressGzip(byte[]? compressedBytes)
+    {
+        if (compressedBytes == null || compressedBytes.Length == 0)
+            throw new InvalidOperationException("Compressed payload is empty.");
+
+        try
+        {
+            using var input = new MemoryStream(compressedBytes);
+            using var gzip = new GZipStream(input, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            gzip.CopyTo(output);
+
+            byte[] decompressedBytes = output.ToArray();
+            if (decompressedBytes.Length == 0)
+                throw new InvalidOperationException("Decompressed payload is empty.");
+
+            return decompressedBytes;
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Failed to decompress gzip payload: {ex.Message}", ex);
+        }
     }
 
     #region MonoBehaviour Class Name
